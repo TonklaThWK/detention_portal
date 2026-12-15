@@ -157,19 +157,22 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-gray-600 mb-1">ผู้ตรวจพบ *</label>
-              <select id="formReporterSelect" onchange="toggleCustomReporter()" required class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+              <select id="formReporterSelect" onchange="handleReporterChange()" required class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                 <option value="ผบ.กรม นนร.รอ.">ผบ.กรม นนร.รอ.</option>
                 <option value="นายทหารเวรปกครอง">นายทหารเวรปกครอง</option>
+                <option value="นกพ.">นกพ.</option>
+                <option value="นยก.ขว.">นยก.ขว.</option>
+                <option value="นกบ.">นกบ.</option>
+                <option value="อาจารย์ฝ่ายศึกษา">อาจารย์ฝ่ายศึกษา</option>
                 <option value="นายยามนักเรียน">นายยามนักเรียน</option>
                 <option value="ผู้ช่วยนายยามนักเรียน">ผู้ช่วยนายยามนักเรียน</option>
                 <option value="พันจ่ายามนักเรียน พัน.๑">พันจ่ายามนักเรียน พัน.๑</option>
                 <option value="พันจ่ายามนักเรียน พัน.๒">พันจ่ายามนักเรียน พัน.๒</option>
                 <option value="พันจ่ายามนักเรียน พัน.๓">พันจ่ายามนักเรียน พัน.๓</option>
                 <option value="พันจ่ายามนักเรียน พัน.๔">พันจ่ายามนักเรียน พัน.๔</option>
-                <option value="อาจารย์ฝ่ายศึกษา">อาจารย์ฝ่ายศึกษา</option>
                 <option value="อื่นๆ">อื่นๆ (พิมพ์ระบุเอง)</option>
               </select>
-              <input type="text" id="formReporterCustom" placeholder="พิมพ์ชื่อผู้ตรวจพบ..." class="hidden mt-2 w-full border border-gray-300 rounded-xl p-2.5 text-sm outline-none">
+              <input type="text" id="formReporterCustom" oninput="syncPunisherWithReporter()" placeholder="พิมพ์ชื่อผู้ตรวจพบ..." class="hidden mt-2 w-full border border-gray-300 rounded-xl p-2.5 text-sm outline-none">
             </div>
 
             <div>
@@ -207,13 +210,16 @@
       { value: "ทกท.หน.มว.", label: "ทกท.หน.มว." },
       { value: "ผบ.กรม นนร.รอ.", label: "ผบ.กรม นนร.รอ." },
       { value: "นายทหารเวรปกครอง", label: "นายทหารเวรปกครอง" },
+      { value: "นกพ.", label: "นกพ." },
+      { value: "นยก.ขว.", label: "นยก.ขว." },
+      { value: "นกบ.", label: "นกบ." },
+      { value: "อาจารย์ฝ่ายศึกษา", label: "อาจารย์ฝ่ายศึกษา" },
       { value: "นายยามนักเรียน", label: "นายยามนักเรียน" },
       { value: "ผู้ช่วยนายยามนักเรียน", label: "ผู้ช่วยนายยามนักเรียน" },
       { value: "พันจ่ายามนักเรียน พัน.๑", label: "พันจ่ายามนักเรียน พัน.๑" },
       { value: "พันจ่ายามนักเรียน พัน.๒", label: "พันจ่ายามนักเรียน พัน.๒" },
       { value: "พันจ่ายามนักเรียน พัน.๓", label: "พันจ่ายามนักเรียน พัน.๓" },
       { value: "พันจ่ายามนักเรียน พัน.๔", label: "พันจ่ายามนักเรียน พัน.๔" },
-      { value: "อาจารย์ฝ่ายศึกษา", label: "อาจารย์ฝ่ายศึกษา" },
       { value: "อื่นๆ", label: "อื่นๆ (พิมพ์ระบุเอง)" }
     ];
 
@@ -498,6 +504,57 @@
       toggleCustomReporter(false);
     }
 
+    function getCurrentReporterText() {
+      const repSel = document.getElementById("formReporterSelect");
+      if (!repSel) return "";
+      if (repSel.value === "อื่นๆ") {
+        const custom = document.getElementById("formReporterCustom");
+        return custom ? custom.value.trim() : "";
+      }
+      return String(repSel.value || "").trim();
+    }
+
+    function detectPunisherRoleFromReporter(reporterText) {
+      const rep = String(reporterText || "").trim();
+      if (!rep) return "head";
+      // กักนายทหาร: ขึ้นต้นด้วย ผบ., อาจารย์ฝ่ายศึกษา, นายทหารเวรปกครอง, นกพ., นยก.ขว., นกบ. -> ผบ.มว. ตามสังกัด
+      const officerPrefixes = [
+        "ผบ.",
+        "อาจารย์ฝ่ายศึกษา",
+        "นายทหารเวรปกครอง",
+        "นกพ.",
+        "นยก.ขว.",
+        "นกบ."
+      ];
+      if (officerPrefixes.some(prefix => rep.startsWith(prefix))) {
+        return "cmd";
+      }
+      // กักของนักเรียน: นายยามนักเรียน, ผู้ช่วยนายยามนักเรียน, พันจ่ายามนักเรียน พัน., ทกท.หน., หน. -> ทกท.หน.มว. ตามสังกัด
+      return "head";
+    }
+
+    function syncPunisherWithReporter() {
+      const punSel = document.getElementById("formPunisher");
+      if (!punSel || !selectedStudents.length) return;
+
+      const role = detectPunisherRoleFromReporter(getCurrentReporterText());
+      if (selectedStudents.length === 1) {
+        const p = getPlatoonLabels(selectedStudents[0]);
+        if (p) {
+          punSel.value = role === "cmd" ? p.cmdPlatoon : p.headPlatoon;
+        } else {
+          punSel.value = role === "cmd" ? "ผบ.มว." : "ทกท.หน.มว.";
+        }
+      } else {
+        punSel.value = role === "cmd" ? "__ROLE_CMD__" : "__ROLE_HEAD__";
+      }
+    }
+
+    function handleReporterChange() {
+      toggleCustomReporter(true);
+      syncPunisherWithReporter();
+    }
+
     function updateOfficials() {
       const repSel = document.getElementById("formReporterSelect");
       const punSel = document.getElementById("formPunisher");
@@ -509,23 +566,23 @@
         return;
       }
 
-      const prevPun = punSel.value;
       const firstPlatoon = getPlatoonLabels(selectedStudents[0]);
       renderReporterOptions(firstPlatoon ? firstPlatoon.headPlatoon : null, keepRep);
 
       if (selectedStudents.length === 1) {
         const p = firstPlatoon;
         punSel.innerHTML = p
-          ? `<option value="${esc(p.headPlatoon)}" selected>${esc(p.headPlatoon)}</option><option value="${esc(p.cmdPlatoon)}">${esc(p.cmdPlatoon)}</option>`
-          : `<option value="ทกท.หน.มว." selected>ทกท.หน.มว.</option><option value="ผบ.มว.">ผบ.มว.</option>`;
-        if (prevPun && Array.from(punSel.options).some(o => o.value === prevPun)) punSel.value = prevPun;
+          ? `<option value="${esc(p.headPlatoon)}">${esc(p.headPlatoon)}</option><option value="${esc(p.cmdPlatoon)}">${esc(p.cmdPlatoon)}</option>`
+          : `<option value="ทกท.หน.มว.">ทกท.หน.มว.</option><option value="ผบ.มว.">ผบ.มว.</option>`;
       } else {
         punSel.innerHTML = `
-          <option value="__ROLE_HEAD__" selected>หน.มว. (ทกท.หน.มว. ตามสังกัดแต่ละคน)</option>
+          <option value="__ROLE_HEAD__">ทกท.หน.มว. (ตามสังกัดแต่ละคน)</option>
           <option value="__ROLE_CMD__">ผบ.มว. (ตามสังกัดแต่ละคน)</option>
         `;
-        if (prevPun === "__ROLE_CMD__" || String(prevPun).startsWith("ผบ.มว.")) punSel.value = "__ROLE_CMD__";
       }
+
+      // กำหนดผู้ลงทัณฑ์อัตโนมัติตามผู้ตรวจพบ (กักนายทหาร -> ผบ.มว. / กักนักเรียน -> ทกท.หน.มว.)
+      syncPunisherWithReporter();
     }
 
     function resolvePunisher(st, selVal) {
