@@ -160,9 +160,9 @@
               <select id="formReporterSelect" onchange="handleReporterChange()" required class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                 <option value="ผบ.กรม นนร.รอ.">ผบ.กรม นนร.รอ.</option>
                 <option value="นายทหารเวรปกครอง">นายทหารเวรปกครอง</option>
-                <option value="นกพ.">นกพ.</option>
-                <option value="นยก.ขว.">นยก.ขว.</option>
-                <option value="นกบ.">นกบ.</option>
+                <option value="นกพ. กรม.นนร.รอ.">นกพ. กรม.นนร.รอ.</option>
+                <option value="นยก.ขว. กรม.นนร.รอ.">นยก.ขว. กรม.นนร.รอ.</option>
+                <option value="นกบ. กรม.นนร.รอ.">นกบ. กรม.นนร.รอ.</option>
                 <option value="อาจารย์ฝ่ายศึกษา">อาจารย์ฝ่ายศึกษา</option>
                 <option value="นายยามนักเรียน">นายยามนักเรียน</option>
                 <option value="ผู้ช่วยนายยามนักเรียน">ผู้ช่วยนายยามนักเรียน</option>
@@ -207,12 +207,11 @@
     let activeDropdownIdx = -1;
 
     const BASE_REPORTER_OPTIONS = [
-      { value: "ทกท.หน.มว.", label: "ทกท.หน.มว." },
       { value: "ผบ.กรม นนร.รอ.", label: "ผบ.กรม นนร.รอ." },
       { value: "นายทหารเวรปกครอง", label: "นายทหารเวรปกครอง" },
-      { value: "นกพ.", label: "นกพ." },
-      { value: "นยก.ขว.", label: "นยก.ขว." },
-      { value: "นกบ.", label: "นกบ." },
+      { value: "นกพ. กรม.นนร.รอ.", label: "นกพ. กรม.นนร.รอ." },
+      { value: "นยก.ขว. กรม.นนร.รอ.", label: "นยก.ขว. กรม.นนร.รอ." },
+      { value: "นกบ. กรม.นนร.รอ.", label: "นกบ. กรม.นนร.รอ." },
       { value: "อาจารย์ฝ่ายศึกษา", label: "อาจารย์ฝ่ายศึกษา" },
       { value: "นายยามนักเรียน", label: "นายยามนักเรียน" },
       { value: "ผู้ช่วยนายยามนักเรียน", label: "ผู้ช่วยนายยามนักเรียน" },
@@ -500,7 +499,7 @@
       const opts = platoonLabel ? [{ value: platoonLabel, label: platoonLabel }, ...BASE_REPORTER_OPTIONS] : [...BASE_REPORTER_OPTIONS];
       sel.innerHTML = opts.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
       if (keepSelection && opts.some(o => o.value === prev)) sel.value = prev;
-      else sel.value = platoonLabel || "ทกท.หน.มว.";
+      else sel.value = platoonLabel || "ผบ.กรม นนร.รอ.";
       toggleCustomReporter(false);
     }
 
