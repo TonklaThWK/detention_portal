@@ -14,7 +14,7 @@
     // =========================================================================
     // ตั้งค่า URL ของ Google Apps Script Web App ที่ Deploy แล้วตรงนี้
     // =========================================================================
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx09En7tA0_ipyHsWA7eqNyCsiJ-R_GHDcqhqYxOEjNM4H-QvD3MtbmAGpIb8aNlpIA/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzTnpdW1qiNEvNCQDKCUaeBx8nlbKZfSuSiLw-ogue0JXEoxK117ndQe4o1VTw1IG3b/exec";
 
     function esc(v) {
       return String(v === undefined || v === null ? "" : v)
@@ -74,7 +74,7 @@
   <!-- หน้าหลักหลัง Login -->
   <div id="mainApp" class="hidden min-h-screen flex flex-col">
     <header class="bg-slate-900 text-white shadow-md">
-      <div class="max-w-3xl mx-auto px-4 py-3.5 flex justify-between items-center">
+      <div class="max-w-5xl mx-auto px-4 py-3.5 flex justify-between items-center">
         <div>
           <h1 class="font-bold text-base sm:text-lg leading-tight">⚓ ระบบส่งยอดกักนักเรียนเรือ</h1>
           <p class="text-xs text-slate-400">ผู้ใช้งาน: <span id="currentUserBadge" class="text-amber-400 font-semibold">-</span></p>
@@ -88,9 +88,20 @@
           </button>
         </div>
       </div>
+      <!-- Navigation Tabs -->
+      <div class="bg-slate-800/80 px-4 border-t border-slate-700/50">
+        <div class="max-w-5xl mx-auto flex gap-2 text-sm overflow-x-auto">
+          <button onclick="switchFriendTab('form')" id="ftab-form" class="ftab-btn px-4 py-2.5 font-medium border-b-2 border-amber-500 text-amber-400 whitespace-nowrap">✍️ ส่งยอดกัก</button>
+          <button onclick="switchFriendTab('all')" id="ftab-all" class="ftab-btn px-4 py-2.5 font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5 whitespace-nowrap">
+            <span>📋 ยอดกักทั้งหมด</span>
+            <span id="friendPendingCountBadge" class="hidden px-2 py-0.5 text-[11px] font-bold bg-rose-500 text-white rounded-full">0</span>
+          </button>
+        </div>
+      </div>
     </header>
 
-    <main class="flex-1 max-w-3xl w-full mx-auto p-4 md:p-6 space-y-6">
+    <main class="flex-1 max-w-5xl w-full mx-auto p-4 md:p-6 space-y-6">
+      <div id="fsec-form" class="ftab-content space-y-6">
       <!-- ฟอร์มส่งยอดกัก -->
       <section class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         <div class="mb-5">
@@ -190,10 +201,201 @@
         <h3 class="text-sm font-bold text-slate-800 mb-3">✅ รายการที่ส่งสำเร็จในรอบนี้</h3>
         <div id="recentSentList" class="space-y-2 text-xs"></div>
       </section>
+      </div>
+
+      <!-- แท็บยอดกักทั้งหมด (รวมรายการรออนุมัติ) -->
+      <section id="fsec-all" class="ftab-content hidden bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">📋 รายการยอดกักทั้งหมด (รวมรออนุมัติ)</h2>
+            <p class="text-xs text-gray-500 mt-0.5">แสดงทั้งรายการที่ <strong>อนุมัติแล้ว (ค้างกัก)</strong> และรายการที่ <strong>รออนุมัติ</strong></p>
+          </div>
+          <button onclick="loadAllDetentions(true)" id="btnReloadAllDetentions" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-medium whitespace-nowrap">
+            🔄 รีเฟรชยอดกัก
+          </button>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-3 mb-4">
+          <div class="flex-1 max-w-md">
+            <input type="text" id="friendSearchAll" oninput="renderFriendAllTable()" placeholder="ค้นหาเลขประจำตัว, ชื่อนักเรียน หรือผู้ส่ง..." class="w-full border border-gray-300 rounded-xl p-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="friendFilterStatus" onchange="renderFriendAllTable()" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="">สถานะ: ทั้งหมด</option>
+              <option value="waiting_approval">รออนุมัติ</option>
+              <option value="pending">ค้างกัก</option>
+              <option value="postponed">เลื่อนกัก</option>
+            </select>
+            <select id="friendFilterBattalion" onchange="renderFriendAllTable()" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="">กองพัน: ทั้งหมด</option>
+              <option value="1">พัน.๑</option>
+              <option value="2">พัน.๒</option>
+              <option value="3">พัน.๓</option>
+              <option value="4">พัน.๔</option>
+            </select>
+            <select id="friendFilterClass" onchange="renderFriendAllTable()" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="">ชั้นปี: ทั้งหมด</option>
+              <option value="1">ชั้นปี ๑</option>
+              <option value="2">ชั้นปี ๒</option>
+              <option value="3">ชั้นปี ๓</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="friendAllStatusMsg" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b">
+                <th class="p-3 whitespace-nowrap">เลขประจำตัว</th>
+                <th class="p-3 whitespace-nowrap">ชื่อ-สกุล</th>
+                <th class="p-3 text-center whitespace-nowrap">ชั้น/สังกัด</th>
+                <th class="p-3 whitespace-nowrap">ความผิด</th>
+                <th class="p-3 text-center whitespace-nowrap">จำนวนกัก</th>
+                <th class="p-3 whitespace-nowrap">ผู้ตรวจพบ</th>
+                <th class="p-3 whitespace-nowrap">ผู้ลงทัณฑ์</th>
+                <th class="p-3 whitespace-nowrap">ผู้ส่ง</th>
+                <th class="p-3 text-center whitespace-nowrap">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="friendAllTableBody" class="divide-y divide-gray-100">
+              <tr><td colspan="9" class="p-6 text-center text-gray-400">กำลังโหลดข้อมูล...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </main>
   </div>
 
   <script>
+    let allDetentionsData = { records: [], pendingRecords: [] };
+
+    function switchFriendTab(tab) {
+      document.querySelectorAll('.ftab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.ftab-btn').forEach(el => {
+        el.classList.remove('border-amber-500', 'text-amber-400');
+        el.classList.add('border-transparent', 'text-slate-400');
+      });
+      const sec = document.getElementById(`fsec-${tab}`);
+      if (sec) sec.classList.remove('hidden');
+      const btn = document.getElementById(`ftab-${tab}`);
+      if (btn) {
+        btn.classList.remove('border-transparent', 'text-slate-400');
+        btn.classList.add('border-amber-500', 'text-amber-400');
+      }
+      if (tab === 'all' && allDetentionsData.records.length === 0 && allDetentionsData.pendingRecords.length === 0) {
+        loadAllDetentions(false);
+      }
+    }
+
+    function getFriendBattalionNum(affiliation) {
+      if (!affiliation) return '';
+      const digits = convertThaiDigits(affiliation).match(/\d/g);
+      if (digits && digits.length >= 3) return digits[2];
+      if (digits && digits.length > 0) return digits[digits.length - 1];
+      return '';
+    }
+
+    function getFriendClassNum(cls) {
+      const m = convertThaiDigits(cls).match(/\d+/);
+      return m ? m[0] : '';
+    }
+
+    async function loadAllDetentions(force = false) {
+      const btn = document.getElementById('btnReloadAllDetentions');
+      const msgEl = document.getElementById('friendAllStatusMsg');
+      if (btn) { btn.disabled = true; btn.innerText = '⏳ กำลังโหลด...'; }
+      if (msgEl) msgEl.classList.add('hidden');
+      try {
+        const res = await callGas('getAllDetentions');
+        allDetentionsData.records = res.records || [];
+        allDetentionsData.pendingRecords = res.pendingRecords || [];
+        renderFriendAllTable();
+      } catch (err) {
+        if (msgEl) {
+          msgEl.innerText = '⚠️ โหลดรายการยอดกักไม่สำเร็จ: ' + err.message + ' (ตรวจสอบว่าอัปเดตและ Deploy Google Apps Script เป็นเวอร์ชันล่าสุดแล้ว)';
+          msgEl.classList.remove('hidden');
+        }
+        const tbody = document.getElementById('friendAllTableBody');
+        if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-rose-500">ไม่สามารถโหลดข้อมูลได้</td></tr>`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = '🔄 รีเฟรชยอดกัก'; }
+      }
+    }
+
+    function renderFriendAllTable() {
+      const tbody = document.getElementById('friendAllTableBody');
+      if (!tbody) return;
+
+      const waitingCount = (allDetentionsData.pendingRecords || []).length;
+      const badge = document.getElementById('friendPendingCountBadge');
+      if (badge) {
+        if (waitingCount > 0) {
+          badge.innerText = waitingCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      const combined = [
+        ...(allDetentionsData.pendingRecords || []).map(r => ({ ...r, _sortRank: 0 })),
+        ...(allDetentionsData.records || []).map(r => ({ ...r, _sortRank: 1 }))
+      ];
+
+      const q = (document.getElementById('friendSearchAll')?.value || '').trim().toLowerCase();
+      const qDigits = convertThaiDigits(q);
+      const stFilter = document.getElementById('friendFilterStatus')?.value || '';
+      const batFilter = document.getElementById('friendFilterBattalion')?.value || '';
+      const clsFilter = document.getElementById('friendFilterClass')?.value || '';
+
+      const filtered = combined.filter(r => {
+        if (stFilter && r.status !== stFilter) return false;
+        const student = studentsList.find(s => String(s.id).trim() === String(r.student_id).trim()) || {};
+        if (batFilter && getFriendBattalionNum(student.affiliation) !== batFilter) return false;
+        if (clsFilter && getFriendClassNum(student.class) !== clsFilter) return false;
+        if (!q) return true;
+        const sid = String(r.student_id || '').toLowerCase();
+        const sname = String(student.student || r.student_name || '').toLowerCase();
+        const sub = String(r.submitted_by || '').toLowerCase();
+        const off = String(r.offense || '').toLowerCase();
+        return sid.includes(q) || sid.includes(qDigits) || sname.includes(q) || sub.includes(q) || off.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-gray-400">ไม่พบรายการยอดกัก</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const student = studentsList.find(s => String(s.id).trim() === String(r.student_id).trim()) || {};
+        const name = student.student || r.student_name || '-';
+        const clsAff = (student.class || student.affiliation) ? `${student.class || '-'} / ${student.affiliation || '-'}` : '-';
+
+        let badgeHtml = '<span class="px-2.5 py-1 text-xs bg-amber-100 text-amber-800 rounded-full font-medium whitespace-nowrap">ค้างกัก</span>';
+        if (r.status === 'waiting_approval') {
+          badgeHtml = '<span class="px-2.5 py-1 text-xs bg-rose-100 text-rose-700 rounded-full font-semibold whitespace-nowrap">รออนุมัติ</span>';
+        } else if (r.status === 'postponed') {
+          badgeHtml = '<span class="px-2.5 py-1 text-xs bg-indigo-100 text-indigo-700 rounded-full font-medium whitespace-nowrap">เลื่อนกัก</span>';
+        }
+
+        return `
+          <tr class="hover:bg-slate-50 ${r.status === 'waiting_approval' ? 'bg-rose-50/30' : ''}">
+            <td class="p-3 font-semibold text-slate-800">${esc(r.student_id)}</td>
+            <td class="p-3 font-medium text-slate-800 whitespace-nowrap">${esc(name)}</td>
+            <td class="p-3 text-center text-xs text-gray-600 whitespace-nowrap">${esc(clsAff)}</td>
+            <td class="p-3 whitespace-nowrap">${esc(r.offense || '-')}</td>
+            <td class="p-3 text-center font-bold text-amber-700">${esc(r.count)}</td>
+            <td class="p-3 text-xs">${esc(r.reporter || '-')}</td>
+            <td class="p-3 text-xs">${esc(r.punisher || '-')}</td>
+            <td class="p-3 text-xs font-medium text-indigo-700 whitespace-nowrap">${esc(r.submitted_by || '-')}</td>
+            <td class="p-3 text-center">${badgeHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
     let studentsList = [];
     let selectedStudents = [];
     let currentUser = null;
@@ -260,6 +462,7 @@
       document.getElementById("mainApp").classList.remove("hidden");
       document.getElementById("currentUserBadge").innerText = `${currentUser.name} (${currentUser.username})`;
       await loadStudents(false);
+      await loadAllDetentions(false);
     }
 
     async function loadStudents(showAlert) {
@@ -671,6 +874,7 @@
         document.getElementById("formReporterSelect").dataset.userChanged = "";
         renderSelectedChips();
         updateOfficials();
+        await loadAllDetentions(true);
         alert(`✅ ส่งข้อมูลเข้าระบบรออนุมัติเรียบร้อยแล้ว (${items.length} รายการ)`);
       } catch (err) {
         alert("❌ ส่งข้อมูลไม่สำเร็จ: " + err.message);
